@@ -10,6 +10,7 @@ Objective:
 # Library imports
 import os
 import hashlib
+import time
 from Crypto.PublicKey import RSA
 from Crypto.Cipher import PKCS1_OAEP, AES
 
@@ -145,6 +146,8 @@ def decrypt_message(aes_key: bytes, ciphertext: bytes, target_md5: str):
 # ================= Main =================
 
 def main():
+    # Start total timer
+    total_start_time = time.time()
 
     # Read target MD5 hashes
     aes_md5_target = read_md5_from_file(aes_md5_file)
@@ -176,6 +179,9 @@ def main():
     print("\n=== Finding correct AES key ===")
     progress_bar("AES Key Decryption", 0, total_attempts)
 
+    # Start AES key search timer
+    aes_start_time = time.time()
+
     for rsa_path, rsa_key in rsa_keys:
         # Try each AES key file
         for aes_path in aes_key_files:
@@ -196,12 +202,18 @@ def main():
                 correct_aes_key = aes_plain_key
                 correct_aes_key_file = aes_path
                 correct_rsa_key_file = rsa_path
+
+                # Stop timer and print results
+                aes_end_time = time.time()
+                aes_time_elapsed = aes_end_time - aes_start_time
+
                 progress_bar("AES Key Decryption", total_attempts, total_attempts)
                 finalize_progress()
                 print(f"\n[+] Matching AES key found!")
                 print(f"    RSA Key File: {correct_rsa_key_file}")
                 print(f"    AES Key File: {correct_aes_key_file}")
                 print(f"    AES Key length: {len(correct_aes_key.hex())} bytes\n")
+                print(f"    Time to find AES key: {aes_time_elapsed:.2f} seconds\n")
                 break
             
         if correct_aes_key is not None:
@@ -225,6 +237,9 @@ def main():
 
     progress_bar("Message Decryption", 0, total_msgs)
 
+    # Start message decryption timer
+    msg_start_time = time.time()
+
     # Initialize variables to store correct message info
     secret_message = None
     secret_message_file = None
@@ -243,6 +258,10 @@ def main():
             correct_aes_key, encrypted_msg, msg_md5_target
             )
         
+        # Stop timer
+        msg_end_time = time.time()
+        msg_time_elapsed = msg_end_time - msg_start_time
+
         # Check if decryption was successful and print results
         if decrypted_msg is not None:
             secret_message = decrypted_msg
@@ -253,6 +272,7 @@ def main():
             print(f"\n[+] Secret message decrypted!")
             print(f"    Message File: {secret_message_file}")
             print(f"    Decryption Strategy: {decrption_strategy}\n")
+            print(f"    Time to decrypt message: {msg_time_elapsed:.2f} seconds\n")
             break
 
     if secret_message is None:
@@ -275,6 +295,16 @@ def main():
     with open(output_path, "wb") as f:
         f.write(secret_message)
     print(f"\n- Decrypted message saved to: {output_path}\n")
+
+    # Cacculate and print total time elapsed
+    total_end_time = time.time()
+    total_time_elapsed = total_end_time - total_start_time
+
+    print("=== TIMING SUMMARY ===")
+    print(f"Time to find AES key:     {aes_time_elapsed:.2f} seconds")
+    print(f"Time to find message:     {msg_time_elapsed:.2f} seconds")
+    print(f"Total execution time:     {total_time_elapsed:.2f} seconds")
+    print("======================\n")
 
 
 if __name__ == "__main__":
